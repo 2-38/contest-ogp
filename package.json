@@ -7,12 +7,16 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "pretty": "prettier --write ."
+    "pretty": "prettier --write .",
+    "test": "node --test test/og.test.mjs"
   },
   "dependencies": {
+    "@iconify-json/twemoji": "1.2.5",
+    "@resvg/resvg-js": "2.6.2",
     "next": "15.5.29",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "satori": "0.65.0"
   },
   "overrides": {
     "postcss": "$postcss"

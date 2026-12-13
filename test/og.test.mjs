@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { test } from "node:test";
+import next from "next";
+
+test("render PNGs without a network connection", { timeout: 45_000 }, async (t) => {
+  const app = next({ dev: false, hostname: "127.0.0.1" });
+  const handler = app.getRequestHandler();
+  const request = globalThis.fetch;
+  const outbound = [];
+  const server = createServer(handler);
+
+  t.after(async () => {
+    globalThis.fetch = request;
+    server.closeAllConnections();
+    if (server.listening) await new Promise((resolve) => server.close(resolve));
+    await app.close();
+  });
+  await app.prepare();
+  globalThis.fetch = async () => {
+    outbound.push("fetch");
+    throw new Error("Outbound fetch disabled for this test");
+  };
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+
+  async function png(title) {
+    const url = new URL("http://127.0.0.1:" + server.address().port + "/api/og");
+    if (title !== undefined) url.searchParams.set("title", title);
+    const response = await request(url);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /^image\/png/);
+    const data = Buffer.from(await response.arrayBuffer());
+    assert.equal(data.toString("hex", 0, 8), "89504e470d0a1a0a");
+    assert.equal(data.readUInt32BE(16), 1200);
+    assert.equal(data.readUInt32BE(20), 630);
+    return data;
+  }
+
+  assert.deepEqual(await png("  "), await png());
+  assert.notDeepEqual(await png("東京 & Tea"), await png("Tea"));
+  assert.notDeepEqual(await png("😀"), await png("👩‍💻"));
+  const limit = "A".repeat(99) + "😀";
+  assert.deepEqual(await png(limit + "ignored"), await png(limit));
+  assert.deepEqual(outbound, []);
+});
