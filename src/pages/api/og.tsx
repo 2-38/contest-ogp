@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { chars, icons } from "@iconify-json/twemoji";
+import { icons } from "@iconify-json/twemoji";
+import { twemojiName } from "../../twemoji.mjs";
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 
@@ -12,10 +13,7 @@ const graphemes = new Intl.Segmenter("ja", { granularity: "grapheme" });
 function emojiImages(text: string) {
   const images: Record<string, string> = {};
   for (const { segment } of Array.from(graphemes.segment(text))) {
-    const key = Array.from(segment.replace(/\ufe0f/g, ""), (part) =>
-      part.codePointAt(0)!.toString(16),
-    ).join("-");
-    const icon = icons.icons[chars[key]];
+    const icon = icons.icons[twemojiName(segment)];
     if (!icon) continue;
     const width = icon.width ?? icons.width;
     const height = icon.height ?? icons.height;

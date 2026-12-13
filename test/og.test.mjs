@@ -3,6 +3,19 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
 import next from "next";
+import { twemojiName } from "../src/twemoji.mjs";
+
+test("match bundled keycaps and symbols while preserving joined emoji", () => {
+  assert.equal(twemojiName("1️⃣"), "keycap-1");
+  assert.equal(twemojiName("1⃣"), "keycap-1");
+  assert.equal(twemojiName("#️⃣"), "keycap-pound");
+  assert.equal(twemojiName("*️⃣"), "keycap-asterisk");
+  assert.equal(twemojiName("©️"), "copyright");
+  assert.equal(twemojiName("®️"), "registered");
+  assert.equal(twemojiName("👩‍💻"), "woman-technologist");
+  assert.equal(twemojiName("🇯🇵"), "flag-japan");
+  assert.equal(twemojiName("1"), undefined);
+});
 
 test("render PNGs without a network connection", { timeout: 45_000 }, async (t) => {
   const app = next({ dev: false, hostname: "127.0.0.1" });
@@ -41,6 +54,9 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.deepEqual(await png("  "), await png());
   assert.notDeepEqual(await png("東京 & Tea"), await png("Tea"));
   assert.notDeepEqual(await png("😀"), await png("👩‍💻"));
+  assert.deepEqual(await png("1️⃣"), await png("1⃣"));
+  assert.notDeepEqual(await png("1️⃣"), await png("2️⃣"));
+  assert.notDeepEqual(await png("©️"), await png("®️"));
   const limit = "A".repeat(99) + "😀";
   assert.deepEqual(await png(limit + "ignored"), await png(limit));
   assert.deepEqual(outbound, []);
