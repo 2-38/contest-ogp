@@ -1,24 +1,19 @@
-import { ImageResponse, NextRequest } from "next/server";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { ImageResponse } from "next/og";
 
-export const config = {
-  runtime: "edge",
-};
+let cachedFont: Buffer | undefined;
 
-const font = fetch(
-  new URL("https://contest-ogp.vercel.app/KosugiMaru.ttf", import.meta.url),
-).then((res) => res.arrayBuffer());
-
-export default async function handler(req: NextRequest) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
-    const { searchParams } = new URL(req.url);
-    const fontData = await font;
+    // Keep the font in the function trace without fetching the public demo.
+    cachedFont ??= await readFile(join(process.cwd(), "public", "KosugiMaru.ttf"));
+    const input = Array.isArray(req.query.title) ? req.query.title[0] : req.query.title;
+    const rawTitle = input?.trim() || "My default title";
+    const title = Array.from(rawTitle).slice(0, 100).join("");
 
-    const hasTitle = searchParams.has("title");
-    const title = hasTitle
-      ? searchParams.get("title")?.slice(0, 100)
-      : "My default title";
-
-    return new ImageResponse(
+    const image = new ImageResponse(
       (
         <div
           style={{
@@ -68,19 +63,15 @@ export default async function handler(req: NextRequest) {
         fonts: [
           {
             name: "Kosugi Maru",
-            data: fontData,
+            data: cachedFont,
           },
         ],
       },
     );
-  } catch (e: unknown) {
-    if (e instanceof Error) {
-      console.log(`${e.message}`);
-    } else {
-      console.log(`An unexpected error occurred: ${e}`);
-    }
-    return new Response(`Failed to generate the image`, {
-      status: 500,
-    });
+    const body = Buffer.from(await image.arrayBuffer());
+    image.headers.forEach((value, name) => res.setHeader(name, value));
+    res.status(image.status).send(body);
+  } catch {
+    res.status(500).send("Failed to generate the image");
   }
 }
