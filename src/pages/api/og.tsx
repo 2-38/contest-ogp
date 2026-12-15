@@ -29,7 +29,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     cachedFont ??= await readFile(join(process.cwd(), "public", "KosugiMaru.ttf"));
     const input = Array.isArray(req.query.title) ? req.query.title[0] : req.query.title;
     const rawTitle = input?.trim() || "My default title";
-    const title = Array.from(rawTitle).slice(0, 100).join("");
+    let title = "";
+    let remaining = 100;
+    const segments = graphemes.segment(rawTitle);
+    while (title.length < rawTitle.length) {
+      const segment = segments.containing(title.length)!.segment;
+      const size = Array.from(segment).length;
+      if (size > remaining) break;
+      title += segment;
+      remaining -= size;
+      if (!remaining) break;
+    }
+    if (!title) title = "My default title";
 
     const svg = await satori(
       (

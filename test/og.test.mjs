@@ -59,5 +59,8 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.notDeepEqual(await png("©️"), await png("®️"));
   const limit = "A".repeat(99) + "😀";
   assert.deepEqual(await png(limit + "ignored"), await png(limit));
+  const prefix = "i".repeat(99);
+  assert.deepEqual(await png(prefix + "👩‍💻"), await png(prefix));
+  assert.deepEqual(await png(prefix + "か\u3099"), await png(prefix));
   assert.deepEqual(outbound, []);
 });
