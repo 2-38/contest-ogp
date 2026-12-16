@@ -40,7 +40,11 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
 
   async function png(title) {
     const url = new URL("http://127.0.0.1:" + server.address().port + "/api/og");
-    if (title !== undefined) url.searchParams.set("title", title);
+    if (Array.isArray(title)) {
+      for (const value of title) url.searchParams.append("title", value);
+    } else if (title !== undefined) {
+      url.searchParams.set("title", title);
+    }
     const response = await request(url);
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /^image\/png/);
@@ -57,6 +61,7 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.deepEqual(await png("1️⃣"), await png("1⃣"));
   assert.notDeepEqual(await png("1️⃣"), await png("2️⃣"));
   assert.notDeepEqual(await png("©️"), await png("®️"));
+  assert.deepEqual(await png(["Tea", "Coffee"]), await png("Tea"));
   const limit = "A".repeat(99) + "😀";
   assert.deepEqual(await png(limit + "ignored"), await png(limit));
   const prefix = "i".repeat(99);
