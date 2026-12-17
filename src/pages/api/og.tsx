@@ -24,6 +24,12 @@ function emojiImages(text: string) {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.setHeader("Allow", "GET, HEAD");
+    res.status(405).send("Method Not Allowed");
+    return;
+  }
   try {
     // Keep the font in the function trace without fetching the public demo.
     cachedFont ??= await readFile(join(process.cwd(), "public", "KosugiMaru.ttf"));
