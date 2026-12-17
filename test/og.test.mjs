@@ -48,6 +48,7 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
     const response = await request(url);
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /^image\/png/);
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     const data = Buffer.from(await response.arrayBuffer());
     assert.equal(data.toString("hex", 0, 8), "89504e470d0a1a0a");
     assert.equal(data.readUInt32BE(16), 1200);
@@ -67,5 +68,18 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   const prefix = "i".repeat(99);
   assert.deepEqual(await png(prefix + "👩‍💻"), await png(prefix));
   assert.deepEqual(await png(prefix + "か\u3099"), await png(prefix));
+
+  const endpoint = "http://127.0.0.1:" + server.address().port + "/api/og?title=Tea";
+  const head = await request(endpoint, { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.match(head.headers.get("content-type"), /^image\/png/);
+  assert.equal(head.headers.get("x-content-type-options"), "nosniff");
+  assert.equal((await head.arrayBuffer()).byteLength, 0);
+
+  const post = await request(endpoint, { method: "POST" });
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get("allow"), "GET, HEAD");
+  assert.equal(post.headers.get("x-content-type-options"), "nosniff");
+
   assert.deepEqual(outbound, []);
 });

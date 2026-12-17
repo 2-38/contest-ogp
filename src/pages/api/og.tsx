@@ -24,6 +24,12 @@ function emojiImages(text: string) {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.setHeader("Allow", "GET, HEAD");
+    res.status(405).send("Method Not Allowed");
+    return;
+  }
   try {
     // Keep the font in the function trace without fetching the public demo.
     cachedFont ??= await readFile(join(process.cwd(), "public", "KosugiMaru.ttf"));
@@ -101,6 +107,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const body = new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng();
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000");
+    if (req.method === "HEAD") {
+      res.setHeader("Content-Length", String(body.length));
+      res.status(200).end();
+      return;
+    }
     res.status(200).send(body);
   } catch {
     res.status(500).send("Failed to generate the image");
