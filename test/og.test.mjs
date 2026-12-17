@@ -69,11 +69,16 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.deepEqual(await png(prefix + "👩‍💻"), await png(prefix));
   assert.deepEqual(await png(prefix + "か\u3099"), await png(prefix));
 
+  const teaPng = await png("Tea");
   const endpoint = "http://127.0.0.1:" + server.address().port + "/api/og?title=Tea";
+  const get = await request(endpoint);
   const head = await request(endpoint, { method: "HEAD" });
   assert.equal(head.status, 200);
   assert.match(head.headers.get("content-type"), /^image\/png/);
   assert.equal(head.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(head.headers.get("content-length"), String(teaPng.length));
+  assert.ok(head.headers.get("etag"));
+  assert.equal(head.headers.get("etag"), get.headers.get("etag"));
   assert.equal((await head.arrayBuffer()).byteLength, 0);
 
   const post = await request(endpoint, { method: "POST" });
