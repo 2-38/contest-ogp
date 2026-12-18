@@ -57,6 +57,7 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   }
 
   assert.deepEqual(await png("  "), await png());
+  assert.deepEqual(await png("か\u3099"), await png("が"));
   assert.notDeepEqual(await png("東京 & Tea"), await png("Tea"));
   assert.notDeepEqual(await png("😀"), await png("👩‍💻"));
   assert.deepEqual(await png("1️⃣"), await png("1⃣"));
@@ -80,6 +81,15 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.ok(head.headers.get("etag"));
   assert.equal(head.headers.get("etag"), get.headers.get("etag"));
   assert.equal((await head.arrayBuffer()).byteLength, 0);
+
+  const etag = head.headers.get("etag");
+  const revalidated = await request(endpoint, { headers: { "If-None-Match": etag, "Cache-Control": "max-age=0" } });
+  assert.equal(revalidated.status, 304);
+  assert.equal((await revalidated.arrayBuffer()).byteLength, 0);
+  const changed = await request(endpoint + "2", { headers: { "If-None-Match": etag, "Cache-Control": "max-age=0" } });
+  assert.equal(changed.status, 200);
+  assert.notEqual(changed.headers.get("etag"), etag);
+  assert.deepEqual(Buffer.from(await changed.arrayBuffer()), await png("Tea2"));
 
   const post = await request(endpoint, { method: "POST" });
   assert.equal(post.status, 405);
