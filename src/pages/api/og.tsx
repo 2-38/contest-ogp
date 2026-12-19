@@ -105,6 +105,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     );
     const body = new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng();
+    res.setHeader("Content-Disposition", 'inline; filename="contest.png"');
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000");
     res.status(200).send(body);

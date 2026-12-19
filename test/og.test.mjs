@@ -49,6 +49,7 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /^image\/png/);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("content-disposition"), 'inline; filename="contest.png"');
     const data = Buffer.from(await response.arrayBuffer());
     assert.equal(data.toString("hex", 0, 8), "89504e470d0a1a0a");
     assert.equal(data.readUInt32BE(16), 1200);
@@ -78,6 +79,7 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.match(head.headers.get("content-type"), /^image\/png/);
   assert.equal(head.headers.get("x-content-type-options"), "nosniff");
   assert.equal(head.headers.get("content-length"), String(teaPng.length));
+  assert.equal(head.headers.get("content-disposition"), 'inline; filename="contest.png"');
   assert.ok(head.headers.get("etag"));
   assert.equal(head.headers.get("etag"), get.headers.get("etag"));
   assert.equal((await head.arrayBuffer()).byteLength, 0);
