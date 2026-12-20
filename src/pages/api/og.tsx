@@ -23,6 +23,17 @@ function emojiImages(text: string) {
   return images;
 }
 
+function titleFontSize(text: string) {
+  let units = 0;
+  for (const { segment } of Array.from(graphemes.segment(text))) {
+    units += /^[\x20-\x7e]$/.test(segment) ? 3 : 5;
+  }
+  if (units <= 120) return 90;
+  if (units <= 220) return 72;
+  if (units <= 350) return 56;
+  return 44;
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -66,12 +77,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         >
           <div
             style={{
-              fontSize: 90,
+              fontSize: titleFontSize(title),
               fontStyle: "normal",
               fontWeight: "bold",
               color: "white",
               lineHeight: 1.3,
               marginBottom: "30px",
+              maxWidth: 1104,
               wordWrap: "break-word",
             }}
           >
