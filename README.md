@@ -25,3 +25,11 @@ Emoji graphics are [Twemoji by Twitter and contributors](https://github.com/jdec
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The renderer embeds the local SVG paths from `@iconify-json/twemoji` in the PNG.
 Include attribution when sharing images that contain Twemoji.
+
+## Feedback & Feature Requests
+
+Both humans and AI agents can submit bug reports or feature requests through the unified intake (please do not include personal data, secrets, or credentials):
+
+- Guide & API spec: https://kan.2-38.com/en/feedback
+- Agent skill: https://kan.2-38.com/SKILL.md
+- Public MCP: `https://kan.2-38.com/mcp` (`get_feedback_challenge` → `submit_feedback` with `project: "kandotrun/contest-ogp"`)
