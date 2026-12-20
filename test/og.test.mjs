@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
 import { inflateSync } from "node:zlib";
+import { Resvg } from "@resvg/resvg-js";
 import next from "next";
 import { twemojiName } from "../src/twemoji.mjs";
 
@@ -47,7 +48,7 @@ function badgeBounds(png) {
       }
     }
     for (let px = 0; px < stride; px += 4) {
-      if (row[px] === 255 && row[px + 1] === 162 && row[px + 2] === 0) {
+      if (row[px] === 255 && row[px + 1] === 162 && row[px + 2] === 0 && row[px + 3] === 255) {
         count++;
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
@@ -68,6 +69,16 @@ test("match bundled keycaps and symbols while preserving joined emoji", () => {
   assert.equal(twemojiName("👩‍💻"), "woman-technologist");
   assert.equal(twemojiName("🇯🇵"), "flag-japan");
   assert.equal(twemojiName("1"), undefined);
+});
+
+test("badgeBounds returns empty bounds for a blank non-orange PNG", () => {
+  const blank = new Resvg(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="black"/></svg>',
+    { font: { loadSystemFonts: false } },
+  )
+    .render()
+    .asPng();
+  assert.deepEqual(badgeBounds(blank), { count: 0, minY: 630, maxY: -1 });
 });
 
 test("render PNGs without a network connection", { timeout: 45_000 }, async (t) => {
@@ -125,6 +136,9 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.deepEqual(await png(prefix + "か\u3099"), await png(prefix));
 
   const shortBadge = badgeBounds(await png("Tea"));
+  assert.ok(shortBadge.count > 0, "baseline badge missing");
+  assert.ok(shortBadge.minY <= shortBadge.maxY, `baseline badge bounds invalid: ${shortBadge.minY}..${shortBadge.maxY}`);
+  assert.ok(shortBadge.minY > 0 && shortBadge.maxY < 629, `baseline badge reached canvas edge: ${shortBadge.minY}..${shortBadge.maxY}`);
   for (const longTitle of [
     "あ".repeat(50),
     "あ".repeat(100),
@@ -133,6 +147,8 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
     ["A", "A".repeat(29), "A", "A".repeat(29), "A"].join(" "),
   ]) {
     const badge = badgeBounds(await png(longTitle));
+    assert.ok(badge.count > 0, `badge missing for len ${longTitle.length}`);
+    assert.ok(badge.minY <= badge.maxY, `badge bounds invalid for len ${longTitle.length}: ${badge.minY}..${badge.maxY}`);
     assert.ok(badge.count >= shortBadge.count * 0.95, `badge clipped for len ${longTitle.length}`);
     assert.ok(badge.minY > 0 && badge.maxY < 629, `badge reached canvas edge: ${badge.minY}..${badge.maxY}`);
   }
