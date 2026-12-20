@@ -125,7 +125,13 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.deepEqual(await png(prefix + "か\u3099"), await png(prefix));
 
   const shortBadge = badgeBounds(await png("Tea"));
-  for (const longTitle of ["あ".repeat(50), "あ".repeat(100), "A".repeat(100), "😀".repeat(100)]) {
+  for (const longTitle of [
+    "あ".repeat(50),
+    "あ".repeat(100),
+    "A".repeat(100),
+    "😀".repeat(100),
+    ["A", "A".repeat(29), "A", "A".repeat(29), "A"].join(" "),
+  ]) {
     const badge = badgeBounds(await png(longTitle));
     assert.ok(badge.count >= shortBadge.count * 0.95, `badge clipped for len ${longTitle.length}`);
     assert.ok(badge.minY > 0 && badge.maxY < 629, `badge reached canvas edge: ${badge.minY}..${badge.maxY}`);

@@ -23,15 +23,25 @@ function emojiImages(text: string) {
   return images;
 }
 
-function titleFontSize(text: string) {
+const TITLE_FONT_SIZES = [90, 72, 56, 44, 36, 28];
+
+function initialFontIndex(text: string) {
   let units = 0;
   for (const { segment } of Array.from(graphemes.segment(text))) {
     units += /^[\x20-\x7e]$/.test(segment) ? 3 : 5;
   }
-  if (units <= 120) return 90;
-  if (units <= 220) return 72;
-  if (units <= 350) return 56;
-  return 44;
+  if (units <= 120) return 0;
+  if (units <= 220) return 1;
+  if (units <= 350) return 2;
+  return 3;
+}
+
+function badgeFitsCanvas(svg: string) {
+  const match = svg.match(/<rect\b[^>]*\bfill="#FFA200"[^>]*>/);
+  if (!match) return false;
+  const y = Number(match[0].match(/\by="(-?\d+(?:\.\d+)?)"/)?.[1]);
+  const height = Number(match[0].match(/\bheight="(\d+(?:\.\d+)?)"/)?.[1]);
+  return Number.isFinite(y) && Number.isFinite(height) && y >= 0 && y + height <= 606;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -59,63 +69,64 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     if (!title) title = "My default title";
 
-    const svg = await satori(
-      (
-        <div
-          style={{
-            backgroundColor: "black",
-            backgroundSize: "100% 100%",
-            height: "100%",
-            width: "100%",
-            display: "flex",
-            textAlign: "center",
-            alignItems: "center",
-            justifyContent: "center",
-            flexDirection: "column",
-            flexWrap: "nowrap",
-          }}
-        >
+    const graphemeImages = emojiImages(title);
+    const fonts = [{ name: "Kosugi Maru", data: cachedFont }];
+    let svg = "";
+    for (let i = initialFontIndex(title); i < TITLE_FONT_SIZES.length; i++) {
+      svg = await satori(
+        (
           <div
             style={{
-              fontSize: titleFontSize(title),
-              fontStyle: "normal",
-              fontWeight: "bold",
-              color: "white",
-              lineHeight: 1.3,
-              marginBottom: "30px",
-              maxWidth: 1104,
-              wordWrap: "break-word",
+              backgroundColor: "black",
+              backgroundSize: "100% 100%",
+              height: "100%",
+              width: "100%",
+              display: "flex",
+              textAlign: "center",
+              alignItems: "center",
+              justifyContent: "center",
+              flexDirection: "column",
+              flexWrap: "nowrap",
             }}
           >
-            {title}
+            <div
+              style={{
+                fontSize: TITLE_FONT_SIZES[i],
+                fontStyle: "normal",
+                fontWeight: "bold",
+                color: "white",
+                lineHeight: 1.3,
+                marginBottom: "30px",
+                maxWidth: 1104,
+                wordWrap: "break-word",
+              }}
+            >
+              {title}
+            </div>
+            <div
+              style={{
+                fontSize: 90,
+                fontStyle: "normal",
+                fontWeight: "bold",
+                color: "white",
+                lineHeight: 1.3,
+                backgroundColor: "#FFA200",
+                padding: "20px 40px",
+              }}
+            >
+              選手権
+            </div>
           </div>
-          <div
-            style={{
-              fontSize: 90,
-              fontStyle: "normal",
-              fontWeight: "bold",
-              color: "white",
-              lineHeight: 1.3,
-              backgroundColor: "#FFA200",
-              padding: "20px 40px",
-            }}
-          >
-            選手権
-          </div>
-        </div>
-      ),
-      {
-        width: 1200,
-        height: 630,
-        graphemeImages: emojiImages(title),
-        fonts: [
-          {
-            name: "Kosugi Maru",
-            data: cachedFont,
-          },
-        ],
-      },
-    );
+        ),
+        {
+          width: 1200,
+          height: 630,
+          graphemeImages,
+          fonts,
+        },
+      );
+      if (badgeFitsCanvas(svg)) break;
+    }
     const body = new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng();
     res.setHeader("Content-Disposition", 'inline; filename="contest.png"');
     res.setHeader("Content-Type", "image/png");
