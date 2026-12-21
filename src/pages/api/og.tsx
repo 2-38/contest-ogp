@@ -24,6 +24,19 @@ function emojiImages(text: string) {
 }
 
 const TITLE_FONT_SIZES = [90, 72, 56, 44, 36, 28];
+const CONTROL_CHAR_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
+const IGNORABLE_FORMAT_RE = /[\u200b\ufeff]/g;
+const INVISIBLE_ONLY_RE = new RegExp("^[\\p{Cf}\\p{Z}\\u034f\\ufe00-\\ufe0f\\u{e0100}-\\u{e01ef}]+$", "u");
+
+function sanitizeTitle(input: string | undefined): string {
+  if (!input) return "";
+  const cleaned = input
+    .replace(/[\t\r\n]+/g, " ")
+    .replace(CONTROL_CHAR_RE, "")
+    .replace(IGNORABLE_FORMAT_RE, "")
+    .trim();
+  return !cleaned || INVISIBLE_ONLY_RE.test(cleaned) ? "" : cleaned;
+}
 
 function initialFontIndex(text: string) {
   let units = 0;
@@ -55,7 +68,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Keep the font in the function trace without fetching the public demo.
     cachedFont ??= await readFile(join(process.cwd(), "public", "KosugiMaru.ttf"));
     const input = Array.isArray(req.query.title) ? req.query.title[0] : req.query.title;
-    const rawTitle = input?.trim() || "My default title";
+    const rawTitle = sanitizeTitle(input) || "My default title";
     let title = "";
     let remaining = 100;
     const segments = graphemes.segment(rawTitle);
@@ -67,7 +80,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       remaining -= size;
       if (!remaining) break;
     }
-    if (!title) title = "My default title";
+    if (!title || INVISIBLE_ONLY_RE.test(title)) title = "My default title";
 
     const graphemeImages = emojiImages(title);
     const fonts = [{ name: "Kosugi Maru", data: cachedFont }];
