@@ -122,6 +122,11 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   }
 
   assert.deepEqual(await png("  "), await png());
+  assert.deepEqual(await png("\u0000\u0007\u001b"), await png());
+  assert.deepEqual(await png("\u200b\ufeff"), await png());
+  assert.deepEqual(await png("\u200d"), await png());
+  assert.deepEqual(await png("Hello\u0000\u0007World"), await png("HelloWorld"));
+  assert.deepEqual(await png("  \u200bTea\u0007  "), await png("Tea"));
   assert.deepEqual(await png("か\u3099"), await png("が"));
   assert.notDeepEqual(await png("東京 & Tea"), await png("Tea"));
   assert.notDeepEqual(await png("😀"), await png("👩‍💻"));
