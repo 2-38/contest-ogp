@@ -26,7 +26,7 @@ function emojiImages(text: string) {
 const TITLE_FONT_SIZES = [90, 72, 56, 44, 36, 28];
 const CONTROL_CHAR_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
 const IGNORABLE_FORMAT_RE = /[\u200b\ufeff]/g;
-const INVISIBLE_ONLY_RE = /^[\u200b-\u200f\u2060\ufeff\ufe0e\ufe0f]+$/;
+const INVISIBLE_ONLY_RE = /^[\p{Cf}\p{Z}\u034f\ufe00-\ufe0f\u{e0100}-\u{e01ef}]+$/u;
 
 function sanitizeTitle(input: string | undefined): string {
   if (!input) return "";
