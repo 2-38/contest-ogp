@@ -129,6 +129,10 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   assert.deepEqual(await png("\u200d \u2061"), await png());
   assert.deepEqual(await png("Hello\u0000\u0007World"), await png("HelloWorld"));
   assert.deepEqual(await png("  \u200bTea\u0007  "), await png("Tea"));
+  for (const sep of ["\u000b", "\u000c", "\u0085", "\u2028", "\u2029"]) {
+    assert.deepEqual(await png(`Hello${sep}World`), await png("Hello World"));
+  }
+  assert.deepEqual(await png("\u2028\u2029\u0085"), await png());
   assert.deepEqual(await png("か\u3099"), await png("が"));
   assert.notDeepEqual(await png("東京 & Tea"), await png("Tea"));
   assert.notDeepEqual(await png("😀"), await png("👩‍💻"));
@@ -152,6 +156,8 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
     "A".repeat(100),
     "😀".repeat(100),
     ["A", "A".repeat(29), "A", "A".repeat(29), "A"].join(" "),
+    "a\u2028".repeat(20) + "a",
+    "a\u2029".repeat(20) + "a",
   ]) {
     const badge = badgeBounds(await png(longTitle));
     assert.ok(badge.count > 0, `badge missing for len ${longTitle.length}`);
