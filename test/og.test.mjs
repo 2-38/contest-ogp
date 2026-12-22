@@ -132,6 +132,9 @@ test("render PNGs without a network connection", { timeout: 45_000 }, async (t) 
   for (const sep of ["\u000b", "\u000c", "\u0085", "\u2028", "\u2029"]) {
     assert.deepEqual(await png(`Hello${sep}World`), await png("Hello World"));
   }
+  assert.deepEqual(await png("Hello\u2028\u200b\u2028World"), await png("Hello World"));
+  assert.deepEqual(await png("Hello\u2028\u0007\u2029World"), await png("Hello World"));
+  assert.deepEqual(await png("Hello\u0085\u200b\u0085World"), await png("Hello World"));
   assert.deepEqual(await png("\u2028\u2029\u0085"), await png());
   assert.deepEqual(await png("か\u3099"), await png("が"));
   assert.notDeepEqual(await png("東京 & Tea"), await png("Tea"));
