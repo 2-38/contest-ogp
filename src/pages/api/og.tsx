@@ -24,16 +24,17 @@ function emojiImages(text: string) {
 }
 
 const TITLE_FONT_SIZES = [90, 72, 56, 44, 36, 28];
-const CONTROL_CHAR_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
+const LINE_BREAK_RE = /[\t\r\n\u000b\u000c\u0085\u2028\u2029]+/g;
+const CONTROL_CHAR_RE = /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/g;
 const IGNORABLE_FORMAT_RE = /[\u200b\ufeff]/g;
 const INVISIBLE_ONLY_RE = new RegExp("^[\\p{Cf}\\p{Z}\\u034f\\ufe00-\\ufe0f\\u{e0100}-\\u{e01ef}]+$", "u");
 
 function sanitizeTitle(input: string | undefined): string {
   if (!input) return "";
   const cleaned = input
-    .replace(/[\t\r\n]+/g, " ")
     .replace(CONTROL_CHAR_RE, "")
     .replace(IGNORABLE_FORMAT_RE, "")
+    .replace(LINE_BREAK_RE, " ")
     .trim();
   return !cleaned || INVISIBLE_ONLY_RE.test(cleaned) ? "" : cleaned;
 }
